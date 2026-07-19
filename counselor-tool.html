@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyFutureMap · Counselor Tool</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Instrument+Sans:wght@300;400;500&family=Space+Mono&display=swap');
+:root {
+  --rose: #f5c5d0; --peach: #fcd9bc; --lemon: #faedb0; --mint: #b8e8cb;
+  --sky: #b5dcf5; --lavender: #d5ccf5; --cream: #fdf7f2; --white: #ffffff;
+  --ink: #1e1a22; --ink-soft: #4a4150; --muted: #7b6f78;
+  --border: rgba(30,26,34,.08);
+  --line: rgba(30,26,34,.06);
+  --shadow: 0 4px 32px rgba(30,26,34,.07);
+  --shadow-lift: 0 12px 48px rgba(30,26,34,.12);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Instrument Sans', -apple-system, sans-serif;
+  font-weight: 300;
+  overflow-x: hidden;
+  background: var(--cream); color: var(--ink); line-height: 1.55;
+  min-height: 100vh;
+}
+
+/* AUTH SCREEN */
+.auth-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+.auth-card {
+  background: white;
+  border-radius: 20px;
+  box-shadow: var(--shadow-lift);
+  border: 1px solid var(--border);
+  padding: 2.2rem 2rem;
+  max-width: 380px;
+  width: 100%;
+}
+.auth-brand {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+  text-align: center;
+  margin-bottom: 0.3rem;
+}
+.auth-sub {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-bottom: 1.6rem;
+}
+.auth-field { margin-bottom: 0.9rem; }
+.auth-field label {
+  display: block;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.3rem;
+}
+.auth-field input {
+  width: 100%;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 0.65rem 0.8rem;
+  font-family: inherit;
+  font-size: 0.95rem;
+  background: var(--cream);
+}
+.auth-field input:focus { outline: none; border-color: var(--lavender); }
+.auth-btn {
+  width: 100%;
+  background: var(--ink);
+  color: white;
+  border: none;
+  border-radius: 99px;
+  padding: 0.7rem;
+  font-family: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+  margin-top: 0.4rem;
+}
+.auth-btn:hover { background: var(--ink-soft); }
+.auth-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.auth-toggle {
+  text-align: center;
+  margin-top: 1.1rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.auth-toggle button {
+  background: none;
+  border: none;
+  color: var(--ink);
+  text-decoration: underline;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.85rem;
+}
+.auth-error {
+  background: rgba(245,197,208,0.4);
+  border: 1px solid var(--rose);
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.82rem;
+  color: #a43850;
+  margin-bottom: 1rem;
+}
+.auth-notice {
+  background: rgba(184,232,203,0.4);
+  border: 1px solid var(--mint);
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.82rem;
+  color: #1f6640;
+  margin-bottom: 1rem;
+}
+.signout-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 0.35rem 0.85rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  color: var(--muted);
+}
+.signout-btn:hover { border-color: var(--ink); color: var(--ink); }
+.sync-status {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+/* HEADER */
+.header {
+  background: rgba(253, 247, 242, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 1rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.header-right { display: flex; align-items: center; gap: 0.6rem; }
+.brand { font-family: 'Playfair Display', Georgia, serif; font-size: 1.3rem; font-weight: 600; }
+.brand small { font-family: 'Space Mono', monospace; font-size: 0.65rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-left: 0.5rem; }
+.lang-toggle { background: var(--lavender); border: none; border-radius: 99px; padding: 0.4rem 0.9rem; font-family: 'Space Mono', monospace; font-size: 0.7rem; cursor: pointer; letter-spacing: 0.1em; }
+.lang-toggle:hover { background: var(--rose); }
+
+/* LAYOUT */
+.layout { display: block; min-height: calc(100vh - 65px); position: relative; }
+.sidebar {
+  background: rgba(253, 247, 242, 0.7);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-right: 1px solid var(--border);
+  padding: 1.5rem 1.2rem;
+  position: fixed;
+  top: 65px;
+  left: 0;
+  bottom: 0;
+  width: 280px;
+  overflow-y: auto;
+  z-index: 2;
+}
+.main { padding: 2rem; padding-left: calc(280px + 2rem); overflow-y: visible; min-height: calc(100vh - 65px); }
+
+h1, h2, h3 { font-family: 'Playfair Display', Georgia, serif; font-weight: 600; }
+h1 { font-size: 1.7rem; margin-bottom: 0.4rem; }
+h2 { font-size: 1.25rem; margin: 1.2rem 0 0.6rem; }
+h3 { font-size: 1rem; margin: 0.8rem 0 0.4rem; }
+.kicker { font-family: 'Space Mono', monospace; font-size: 0.7rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.3rem; }
+
+/* STUDENT LIST */
+.student-item { background: white; border: 1px solid var(--lavender); border-radius: 14px; padding: 0.75rem 0.95rem; margin-bottom: 0.5rem; transition: all 0.2s; box-shadow: 0 2px 8px rgba(30,26,34,.04); cursor: pointer; font-size: 0.88rem; }
+.student-item:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(30,26,34,.08); background: rgba(213, 204, 245, 0.2); }
+.student-item.active { background: linear-gradient(135deg, var(--lavender), rgba(181,220,245,0.7)); border-color: var(--lavender); }
+.student-item .meta { color: var(--muted); font-size: 0.74rem; margin-top: 0.2rem; font-family: 'Space Mono', monospace; }
+.add-student-btn { background: var(--ink); color: white; border: none; border-radius: 99px; padding: 0.6rem 1.2rem; font-size: 0.85rem; width: 100%; margin-top: 0.5rem; cursor: pointer; }
+.add-student-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(30,26,34,.18); }
+.add-student-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* FORM */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.form-row { margin-bottom: 0.8rem; }
+.form-row.full { grid-column: 1 / -1; }
+label { display: block; font-family: 'Space Mono', monospace; font-size: 0.7rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.25rem; }
+input[type="text"], input[type="number"], input[type="email"], input[type="password"], select, textarea { width: 100%; border: 1.5px solid var(--line); border-radius: 6px; padding: 0.5rem 0.7rem; font-family: inherit; font-size: 0.92rem; background: white; color: var(--ink); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--lavender); }
+textarea { min-height: 60px; resize: vertical; }
+
+/* BUTTONS */
+.btn { background: var(--ink); color: white; border: none; border-radius: 99px; padding: 0.6rem 1.4rem; font-family: 'Instrument Sans', sans-serif; font-size: 0.86rem; font-weight: 400; cursor: pointer; transition: all 0.2s; }
+.btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(30,26,34,.18); }
+.btn:disabled { background: var(--muted); cursor: not-allowed; opacity: 0.5; transform:none; box-shadow:none; }
+.btn-secondary { background: white; color: var(--ink); border: 1px solid var(--border); }
+.btn-secondary:hover { border-color: var(--ink); background: white; }
+.btn-small { padding: 0.4rem 1rem; font-size: 0.8rem; }
+.btn-danger { background: white; color: #a43850; border: 1px solid #f5c5d0; }
+.btn-danger:hover { background: var(--rose); color: #6b1a2e; }
+
+/* TABS */
+.tabs { display: flex; gap: 0.4rem; border-bottom: 1px solid var(--border); margin: 1.2rem 0 1.8rem; flex-wrap: wrap; }
+.tab { background: transparent; border: none; border-bottom: 2px solid transparent; padding: 0.65rem 1.2rem; font-size: 0.86rem; color: var(--muted); cursor: pointer; margin-bottom: -1px; }
+.tab:hover { color: var(--ink); }
+.tab.active { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+.count { background: rgba(213, 204, 245, 0.6); color: var(--ink); font-family: 'Space Mono', monospace; font-size: 0.7rem; padding: 0.1rem 0.45rem; border-radius: 99px; margin-left: 0.35rem; }
+
+/* TAG FILTER */
+.tag-category-label { color: var(--muted); font-family: 'Space Mono', monospace; font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; margin: 1.2rem 0 0.45rem; font-weight: 500; }
+.tag-category-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.tag-pill { background: white; border: 1px solid var(--border); border-radius: 99px; padding: 0.3rem 0.85rem; font-size: 0.78rem; cursor: pointer; transition: all 0.18s; }
+.tag-pill:hover { border-color: var(--lavender); }
+.tag-pill.selected { background: var(--lavender); border-color: var(--lavender); color: #5548a0; font-weight: 500; }
+.clear-filters { background: none; border: none; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 0.78rem; }
+.clear-filters:hover { color: var(--ink); }
+
+/* UNI CARDS (envelope/letter) */
+.uni-search { background: white; border: 1px solid var(--border); border-radius: 14px; padding: 0.75rem 1rem; box-shadow: 0 2px 12px rgba(30,26,34,.04); margin-bottom: 1rem; display:flex; gap:0.5rem; align-items:center; }
+.uni-search input { border: none; flex: 1; font-size: 0.95rem; padding: 0.3rem; }
+.uni-search input:focus { border: none; }
+.filter-summary { color: var(--muted); font-size: 0.82rem; font-family: 'Space Mono', monospace; margin-bottom: 1rem; }
+
+.envelope { position: relative; margin: 1.25rem 0; cursor: pointer; z-index: 1; }
+.envelope.open { z-index: 9999; cursor: default; }
+.envelope.open::before { content: ''; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(30, 26, 34, 0.45); backdrop-filter: blur(4px); z-index: 100; animation: backdropFadeIn 0.25s ease forwards; }
+.envelope-card { position: relative; background: var(--env-color, var(--lemon)); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+.envelope:not(.open):hover .envelope-card { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+.envelope-flap { position: absolute; top: 0; left: 0; right: 0; height: 50px; background: var(--env-color, var(--lemon)); filter: brightness(0.92); clip-path: polygon(0 0, 100% 0, 50% 100%); z-index: 2; }
+.envelope-body { position: relative; padding: 3rem 1.5rem 1.4rem; background: linear-gradient(180deg, transparent 0%, rgba(255,255,255,0.35) 100%); z-index: 1; }
+.envelope-name { font-family: 'Playfair Display', Georgia, serif; font-size: 1.2rem; font-weight: 600; color: var(--ink); margin-bottom: 0.2rem; }
+.envelope-location { font-family: 'Space Mono', monospace; font-size: 0.7rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+.envelope-postmark { position: absolute; top: 0.7rem; right: 0.9rem; font-family: 'Space Mono', monospace; font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.2rem 0.6rem; border-radius: 99px; background: rgba(255, 255, 255, 0.9); z-index: 5; }
+.postmark-likely  { background: var(--mint); color: #1f6640; }
+.postmark-reach   { background: var(--lemon); color: #8a6510; }
+.postmark-stretch { background: var(--rose); color: #a43850; }
+
+.letter { display: none; background: white; padding: 2.5rem 2.5rem 3rem 2.5rem; }
+.envelope.open .letter {
+  display: block; position: fixed; left: 50%; top: 50%;
+  width: min(540px, calc(100vw - 2rem)); min-height: min(720px, 86vh); max-height: 92vh;
+  overflow-y: auto; z-index: 200;
+  filter: drop-shadow(0 24px 48px rgba(30,26,34,0.3));
+  animation: letterRise 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  border-radius: 8px;
+}
+@keyframes letterRise { from { opacity: 0; transform: translate(-50%, -45%) scale(0.94); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes backdropFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.letter-header { text-align: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 1.2rem; }
+.letter-name { font-family: 'Playfair Display', Georgia, serif; font-size: 1.55rem; font-weight: 600; }
+.letter-location { font-family: 'Space Mono', monospace; font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+.letter-section { margin-bottom: 1.1rem; }
+.letter-section-label { font-family: 'Space Mono', monospace; font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.4rem; }
+.letter-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.6rem; }
+.letter-tag { background: var(--cream); border: 1px solid var(--border); border-radius: 99px; padding: 0.2rem 0.7rem; font-size: 0.74rem; color: var(--ink-soft); }
+.letter-notes { font-style: italic; color: var(--muted); font-size: 0.92rem; margin: 0.8rem 0; padding: 0.7rem 1rem; border-left: 2px solid var(--lavender); background: rgba(213, 204, 245, 0.12); border-radius: 0 8px 8px 0; }
+.letter-reqs { background: var(--cream); border-radius: 12px; padding: 0.8rem 1rem; font-size: 0.88rem; }
+.letter-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: 0.84rem; margin: 0.9rem 0 1.5rem; }
+.letter-meta-item strong { display: block; font-family: 'Space Mono', monospace; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.2rem; }
+.letter-actions { margin-top: 1rem; margin-bottom: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end; }
+.letter-actions .btn, .letter-actions .btn-secondary { border-radius: 99px; padding: 0.45rem 1.1rem; font-size: 0.82rem; }
+
+.req-row { display: inline-block; margin-right: 1.2rem; font-size: 0.85rem; }
+.req-label { font-family: 'Space Mono', monospace; font-size: 0.7rem; letter-spacing: 0.06em; color: var(--muted); margin-right: 0.3rem; }
+.req-met  { color: #1f6640; font-weight: 500; }
+.req-close { color: #b7600a; font-weight: 500; }
+.req-below { color: #c0392b; font-weight: 500; }
+
+.env-usa { --env-color: var(--lemon); }
+.env-uk { --env-color: var(--lavender); }
+.env-germany { --env-color: var(--mint); }
+.env-netherlands { --env-color: var(--peach); }
+.env-italy { --env-color: var(--rose); }
+.env-switzerland { --env-color: var(--sky); }
+.env-france { --env-color: #e8d4f0; }
+.env-ireland { --env-color: #d4f0c8; }
+
+.letter-details { border-top: 1px solid var(--border); }
+.letter-details:last-of-type { border-bottom: 1px solid var(--border); }
+.letter-details summary { cursor: pointer; font-family: 'Space Mono', monospace; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); padding: 0.7rem 0; list-style: none; display: flex; justify-content: space-between; }
+.letter-details summary::-webkit-details-marker { display: none; }
+.letter-details summary::after { content: '+'; color: var(--muted); font-size: 1.1rem; }
+.letter-details[open] summary::after { content: '\2013'; }
+.letter-details-content { padding: 0 0 0.9rem; font-size: 0.9rem; color: var(--ink-soft); line-height: 1.6; }
+.majors-group { margin-bottom: 0.7rem; }
+.majors-school { font-family: 'Space Mono', monospace; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.25rem; }
+.majors-items, .minors-items { font-size: 0.88rem; color: var(--ink-soft); line-height: 1.55; }
+
+.letter-signature { position: relative; margin-top: 2rem; margin-bottom: 0.5rem; padding: 0.5rem 1rem; min-height: 80px; display: flex; flex-direction: column; justify-content: center; gap: 0.8rem; }
+.signature-line { width: 60%; height: 1.5px; background: var(--ink); opacity: 0.55; border-radius: 1px; }
+.signature-line:nth-child(1) { width: 55%; } .signature-line:nth-child(2) { width: 70%; } .signature-line:nth-child(3) { width: 50%; }
+.letter-seal { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%) rotate(-8deg); width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 30% 28%, #d04638 0%, #b8261a 35%, #8f1810 70%, #5e0d08 100%); display: flex; align-items: center; justify-content: center; font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 1.05rem; color: rgba(253, 230, 168, 0.92); }
+
+.empty { background: white; border: 1px dashed var(--border); border-radius: 16px; padding: 3rem; text-align: center; color: var(--muted); font-style: italic; }
+
+/* MODALS */
+.modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(30, 26, 34, 0.6); z-index: 100; align-items: center; justify-content: center; padding: 1.5rem; }
+.modal-overlay.active { display: flex; }
+.modal { background: white; border-radius: 24px; box-shadow: var(--shadow-lift); border: 1px solid var(--border); max-width: 600px; width: 100%; padding: 1.5rem; max-height: 85vh; overflow-y: auto; position: relative; }
+.modal-close { position: absolute; top: 0.8rem; right: 1rem; background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--muted); }
+.modal-close:hover { color: var(--ink); }
+.modal h2 { font-size: 1.5rem; margin-bottom: 0.3rem; }
+.modal input, .modal select, .modal textarea { border-radius: 10px; }
+.modal input:focus, .modal select:focus, .modal textarea:focus { border-color: var(--lavender); box-shadow: 0 0 0 3px rgba(213,204,245,0.4); }
+
+/* PAGE BACKGROUND */
+body {
+  background: linear-gradient(135deg, #fce5e8 0%, #fdf0e6 25%, #fdf7f2 50%, #f3edf5 75%, #e8eef7 100%);
+  background-attachment: fixed;
+}
+.bg-blobs { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.blob { position: absolute; border-radius: 50%; filter: blur(110px); opacity: 0.65; }
+.blob.b1 { width: 600px; height: 600px; background: var(--rose); top: -200px; left: -200px; animation: float 18s ease-in-out infinite alternate; }
+.blob.b2 { width: 480px; height: 480px; background: var(--sky); bottom: -120px; right: -140px; animation: float 22s ease-in-out infinite alternate-reverse; }
+.blob.b3 { width: 320px; height: 320px; background: var(--lemon); top: 45%; left: 38%; animation: float 26s ease-in-out infinite alternate; }
+.blob.b4 { width: 380px; height: 380px; background: var(--lavender); top: 15%; right: 18%; animation: float 24s ease-in-out infinite alternate-reverse; }
+@keyframes float { from { transform: translate(0, 0) scale(1); } to { transform: translate(30px, 24px) scale(1.05); } }
+
+@media (max-width: 850px) {
+  .sidebar { position: static; width: 100%; border-right: none; border-bottom: 1px solid var(--line); max-height: 200px; }
+  .main { padding-left: 2rem; }
+  .form-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg-blobs" aria-hidden="true">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div class="blob b4"></div>
+</div>
+
+<!-- AUTH SCREEN (shown when not logged in) -->
+<div class="auth-wrap" id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-brand">MyFutureMap</div>
+    <div class="auth-sub" id="auth-sub-text">Sign in to access your students</div>
+    <div id="auth-message-area"></div>
+    <div class="auth-field">
+      <label>Username</label>
+      <input type="text" id="auth-email" placeholder="e.g. jsmith_consulting" autocomplete="username">
+    </div>
+    <div class="auth-field">
+      <label>Password</label>
+      <input type="password" id="auth-password" placeholder="At least 6 characters" autocomplete="current-password">
+    </div>
+    <button class="auth-btn" id="auth-submit-btn" onclick="handleAuthSubmit()">Sign in</button>
+    <div class="auth-toggle">
+      <span id="auth-toggle-text">Don't have an account?</span>
+      <button onclick="toggleAuthMode()" id="auth-toggle-btn">Sign up</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP (shown when logged in) -->
+<div id="app-root" style="display:none;">
+<header class="header">
+  <div class="brand">
+    MyFutureMap
+    <small id="brand-tag">Counselor Tool</small>
+  </div>
+  <div class="header-right">
+    <span class="sync-status" id="sync-status"></span>
+    <button class="lang-toggle" onclick="toggleLanguage()">
+      <span id="lang-label">EN / RU</span>
+    </button>
+    <button class="signout-btn" onclick="handleSignOut()" id="signout-label">Sign out</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="kicker" id="sidebar-students-label">Your students</div>
+    <div id="student-list"></div>
+    <button class="add-student-btn" onclick="openNewStudentModal()">
+      <span id="add-student-label">+ Add student</span>
+    </button>
+  </aside>
+  <main class="main">
+    <div id="main-content"></div>
+  </main>
+</div>
+</div>
+
+<div class="modal-overlay" id="modal-student">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">&times;</button>
+    <h2 id="student-modal-title">Add student</h2>
+    <p class="kicker" id="student-modal-sub">Enter what you know. You can update this later.</p>
+    <div class="form-grid">
+      <div class="form-row"><label id="lbl-name">Student name</label><input type="text" id="inp-name" placeholder="Internal reference only"></div>
+      <div class="form-row"><label id="lbl-year">Year of study</label>
+        <select id="inp-year">
+          <option value="9">9 / Grade 9</option>
+          <option value="10">10 / Grade 10</option>
+          <option value="11" selected>11 / Grade 11</option>
+          <option value="12">12 / Grade 12 / Last year</option>
+        </select>
+      </div>
+      <div class="form-row"><label id="lbl-gpa">GPA</label><input type="number" id="inp-gpa" min="0" max="4" step="0.01" placeholder="4.0 scale (e.g. 3.7)"></div>
+      <div class="form-row"><label id="lbl-sat">SAT score</label><input type="number" id="inp-sat" min="400" max="1600" step="10" placeholder="400 to 1600"></div>
+      <div class="form-row"><label id="lbl-ielts">IELTS band</label><input type="number" id="inp-ielts" min="0" max="9" step="0.5" placeholder="0 to 9"></div>
+      <div class="form-row"><label id="lbl-toefl">TOEFL iBT (optional)</label><input type="number" id="inp-toefl" min="0" max="120" step="1" placeholder="0 to 120"></div>
+      <div class="form-row"><label id="lbl-alevels">A-Levels</label><input type="text" id="inp-alevels" placeholder="e.g. AAB or A*A*A"></div>
+      <div class="form-row"><label id="lbl-ib">IB total</label><input type="number" id="inp-ib" min="0" max="45" step="1" placeholder="0 to 45"></div>
+      <div class="form-row full"><label id="lbl-notes">Notes</label><textarea id="inp-notes" placeholder="E.g. wants CS, family budget limit $30k/yr"></textarea></div>
+    </div>
+    <div style="margin-top: 1rem; display: flex; gap: 0.5rem; justify-content: flex-end;">
+      <button class="btn btn-secondary" onclick="closeModal()" id="btn-cancel">Cancel</button>
+      <button class="btn" onclick="saveStudent()" id="btn-save">Save student</button>
+    </div>
+  </div>
+</div>
+
+<script src="counselor-data.html"></script>
+<script>
+
+/* ============================================================
+   SUPABASE SETUP
+   ============================================================ */
+const SUPABASE_URL = 'https://fwycjsmqutcowbmntdgm.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ3eWNqc21xdXRjb3dibW50ZGdtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQzMDY5MzcsImV4cCI6MjA5OTg4MjkzN30.tYrpqlDvwOSehJK0NPUfqSAXILJV40Xqkv_kouxsZs4';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let AUTH_MODE = 'signin'; // or 'signup'
+let CURRENT_USER = null;
+
+function setAuthMessage(html, type) {
+  const area = document.getElementById('auth-message-area');
+  if (!html) { area.innerHTML = ''; return; }
+  area.innerHTML = `<div class="${type === 'error' ? 'auth-error' : 'auth-notice'}">${html}</div>`;
+}
+
+function toggleAuthMode() {
+  AUTH_MODE = AUTH_MODE === 'signin' ? 'signup' : 'signin';
+  setAuthMessage('');
+  if (AUTH_MODE === 'signup') {
+    document.getElementById('auth-sub-text').textContent = 'Create your counselor account';
+    document.getElementById('auth-submit-btn').textContent = 'Sign up';
+    document.getElementById('auth-toggle-text').textContent = 'Already have an account?';
+    document.getElementById('auth-toggle-btn').textContent = 'Sign in';
+  } else {
+    document.getElementById('auth-sub-text').textContent = 'Sign in to access your students';
+    document.getElementById('auth-submit-btn').textContent = 'Sign in';
+    document.getElementById('auth-toggle-text').textContent = "Don't have an account?";
+    document.getElementById('auth-toggle-btn').textContent = 'Sign up';
+  }
+}
+
+function usernameToEmail(username) {
+  // Supabase auth requires an email format internally.
+  // We convert the chosen username into a fake, unique email behind the scenes
+  // so pilot users never need to type or see a real email address.
+  const clean = username.trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '');
+  return clean + '@myfuturemap-users.local';
+}
+
+async function handleAuthSubmit() {
+  const username = document.getElementById('auth-email').value.trim();
+  const email = usernameToEmail(username);
+  const password = document.getElementById('auth-password').value;
+  const btn = document.getElementById('auth-submit-btn');
+  if (!username || !password) { setAuthMessage('Please enter both a username and password.', 'error'); return; }
+  if (username.length < 3) { setAuthMessage('Username must be at least 3 characters.', 'error'); return; }
+  if (password.length < 6) { setAuthMessage('Password must be at least 6 characters.', 'error'); return; }
+  btn.disabled = true;
+  setAuthMessage('');
+  try {
+    if (AUTH_MODE === 'signup') {
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) throw error;
+      if (data.session) {
+        onAuthSuccess(data.session.user);
+      } else if (data.user) {
+        setAuthMessage('Account created! Please sign in.', 'success');
+        AUTH_MODE = 'signin';
+        toggleAuthMode(); toggleAuthMode(); // reset labels to signin without re-toggling message
+      }
+    } else {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      onAuthSuccess(data.user);
+    }
+  } catch (err) {
+    let msg = err.message || 'Something went wrong. Please try again.';
+    if (/already registered|already exists|User already registered/i.test(msg)) {
+      msg = 'That username is already taken. Try signing in instead, or pick another username.';
+    } else if (/invalid login credentials/i.test(msg)) {
+      msg = 'Incorrect username or password.';
+    } else if (/email/i.test(msg)) {
+      msg = 'That username isn\'t valid — please use only letters, numbers, dots, underscores, or hyphens.';
+    }
+    setAuthMessage(msg, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function handleSignOut() {
+  await sb.auth.signOut();
+  CURRENT_USER = null;
+  STATE.students = [];
+  STATE.activeStudentId = null;
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app-root').style.display = 'none';
+  document.getElementById('auth-email').value = '';
+  document.getElementById('auth-password').value = '';
+}
+
+async function onAuthSuccess(user) {
+  CURRENT_USER = user;
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-root').style.display = 'block';
+  await loadStudentsFromDB();
+  renderAll();
+}
+
+async function initAuth() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session && session.user) {
+    await onAuthSuccess(session.user);
+  }
+}
+
+/* ============================================================
+   STUDENT DATA <-> SUPABASE
+   ============================================================ */
+function setSyncStatus(text) {
+  const el = document.getElementById('sync-status');
+  if (el) el.textContent = text;
+  if (text) setTimeout(() => { if (el) el.textContent = ''; }, 2000);
+}
+
+async function loadStudentsFromDB() {
+  setSyncStatus('Loading…');
+  const { data, error } = await sb.from('students').select('*').order('created_at', { ascending: true });
+  if (error) { console.error(error); setSyncStatus('Load failed'); return; }
+  STATE.students = (data || []).map(row => ({
+    id: row.id,
+    name: row.name,
+    year: row.year,
+    gpa: row.gpa,
+    sat: row.sat,
+    ielts: row.ielts,
+    toefl: row.toefl,
+    alevels: row.alevels,
+    ib: row.ib,
+    notes: row.notes,
+    shortlist: row.shortlist || [],
+    createdAt: row.created_at
+  }));
+  setSyncStatus('');
+}
+
+async function upsertStudentToDB(student) {
+  setSyncStatus('Saving…');
+  const row = {
+    id: student.id,
+    user_id: CURRENT_USER.id,
+    name: student.name,
+    year: student.year,
+    gpa: student.gpa,
+    sat: student.sat,
+    ielts: student.ielts,
+    toefl: student.toefl,
+    alevels: student.alevels,
+    ib: student.ib,
+    notes: student.notes,
+    shortlist: student.shortlist || []
+  };
+  const { error } = await sb.from('students').upsert(row);
+  if (error) { console.error(error); setSyncStatus('Save failed'); return false; }
+  setSyncStatus('Saved');
+  return true;
+}
+
+async function deleteStudentFromDB(id) {
+  setSyncStatus('Deleting…');
+  const { error } = await sb.from('students').delete().eq('id', id);
+  if (error) { console.error(error); setSyncStatus('Delete failed'); return false; }
+  setSyncStatus('Deleted');
+  return true;
+}
+
+/* ============================================================
+   UI STRINGS (unchanged from original tool)
+   ============================================================ */
+const UI = {
+  en: {
+    brand_tag: "Counselor Tool", sidebar_students: "Your students", add_student: "+ Add student", lang_label: "EN",
+    student_modal_title_new: "Add student", student_modal_title_edit: "Edit student",
+    student_modal_sub: "Enter what you know. You can update this later.",
+    lbl_name: "Student name", lbl_year: "Year of study", lbl_gpa: "GPA (4.0 scale)",
+    lbl_sat: "SAT score (projected or actual)", lbl_ielts: "IELTS band (projected or actual)",
+    lbl_toefl: "TOEFL iBT (optional)", lbl_alevels: "A-Levels (if applicable)", lbl_ib: "IB total (if applicable)",
+    lbl_notes: "Notes (interests, constraints, target areas)",
+    btn_cancel: "Cancel", btn_save: "Save student",
+    welcome_title: "Welcome", welcome_text: "Add a student in the sidebar to begin. The tool will match them to universities from your filtered list.",
+    tab_matches: "Matches", tab_browse: "Browse all", tab_shortlist: "Shortlist", tab_profile: "Profile",
+    no_matches: "No universities match your current filters.",
+    no_shortlist: "No universities saved to this student's shortlist yet.",
+    add_to_shortlist: "+ Save to shortlist", remove_from_shortlist: "Remove", in_shortlist: "✓ Saved",
+    clear_filters: "Clear all filters", filtered_to: "Showing", of_label: "of", universities: "universities",
+    likely: "LIKELY", reach: "REACH", stretch: "STRETCH", unranked: "ADD SCORES",
+    likely_desc: "Student exceeds typical requirements", reach_desc: "Student near minimum requirements",
+    stretch_desc: "Student below typical requirements",
+    unranked_desc: "This student has no scores yet. Open the Profile tab and add GPA, SAT, or IELTS to see matches.",
+    requirements: "Requirements", deadlines: "Deadlines", tuition: "Tuition (intl)", notes: "Notes",
+    edit_student: "Edit profile", delete_student: "Delete",
+    delete_confirm: "Delete this student? This cannot be undone.",
+    search_placeholder: "Search universities…",
+    profile_overview: "Profile overview", no_scores_yet: "No scores entered yet. Edit the profile to add scores.",
+    your_score: "your score", needed: "needed", student_count: "students", one_student: "student",
+    no_students_yet: "No students yet.", grade_word: "Grade", no_scores_short: "No scores yet",
+    unnamed_student: "Unnamed student", university_database: "University database", filters_heading: "Filters",
+    detail_about: "About this university",
+    detail_campus: "Campus & location",
+    detail_degrees: "Degrees & courses",
+    detail_programs: "Notable programs",
+    detail_majors: "All majors",
+    detail_minors: "All minors",
+    detail_student_life: "Student life & clubs"
+  },
+  ru: {
+    brand_tag: "Инструмент для куратора", sidebar_students: "Ваши студенты", add_student: "+ Добавить студента", lang_label: "RU",
+    student_modal_title_new: "Добавить студента", student_modal_title_edit: "Изменить студента",
+    student_modal_sub: "Введите что знаете. Можно обновить позже.",
+    lbl_name: "Имя студента", lbl_year: "Класс / курс", lbl_gpa: "Средний балл (по шкале 4.0)",
+    lbl_sat: "SAT (прогноз или результат)", lbl_ielts: "IELTS (прогноз или результат)",
+    lbl_toefl: "TOEFL iBT (по желанию)", lbl_alevels: "A-Levels (если есть)", lbl_ib: "IB total (если есть)",
+    lbl_notes: "Заметки (интересы, ограничения, цели)",
+    btn_cancel: "Отмена", btn_save: "Сохранить",
+    welcome_title: "Добро пожаловать", welcome_text: "Добавьте студента слева, чтобы начать. Инструмент подберёт ему университеты из отфильтрованного списка.",
+    tab_matches: "Подходящие", tab_browse: "Все вузы", tab_shortlist: "Шорт-лист", tab_profile: "Профиль",
+    no_matches: "Нет университетов по выбранным фильтрам.",
+    no_shortlist: "В шорт-листе этого студента пока нет вузов.",
+    add_to_shortlist: "+ В шорт-лист", remove_from_shortlist: "Убрать", in_shortlist: "✓ В шорт-листе",
+    clear_filters: "Сбросить все фильтры", filtered_to: "Показано", of_label: "из", universities: "вузов",
+    likely: "ВЕРОЯТНО", reach: "РЕАЛЬНО", stretch: "СЛОЖНО", unranked: "ДОБАВЬТЕ БАЛЛЫ",
+    likely_desc: "Студент превышает обычные требования", reach_desc: "Студент близок к минимуму",
+    stretch_desc: "Студент ниже типичных требований",
+    unranked_desc: "У студента ещё нет баллов. Откройте вкладку «Профиль» и добавьте GPA, SAT или IELTS, чтобы увидеть подбор.",
+    requirements: "Требования", deadlines: "Сроки подачи", tuition: "Стоимость (для иностранцев)", notes: "Заметки",
+    edit_student: "Изменить профиль", delete_student: "Удалить",
+    delete_confirm: "Удалить этого студента? Действие необратимо.",
+    search_placeholder: "Поиск университетов…",
+    profile_overview: "Обзор профиля", no_scores_yet: "Баллы не заполнены. Откройте профиль и добавьте.",
+    your_score: "у студента", needed: "нужно", student_count: "студентов", one_student: "студент",
+    no_students_yet: "Студентов пока нет.", grade_word: "Класс", no_scores_short: "Баллов пока нет",
+    unnamed_student: "Без имени", university_database: "База университетов", filters_heading: "Фильтры",
+    detail_about: "Об университете",
+    detail_campus: "Кампус и расположение",
+    detail_degrees: "Степени и курсы",
+    detail_programs: "Известные программы",
+    detail_majors: "Все специальности",
+    detail_minors: "Все дополнительные программы",
+    detail_student_life: "Студенческая жизнь и клубы"
+  },
+  es: {
+    brand_tag: "Herramienta para orientadores", sidebar_students: "Tus estudiantes", add_student: "+ Añadir estudiante", lang_label: "ES",
+    student_modal_title_new: "Añadir estudiante", student_modal_title_edit: "Editar estudiante",
+    student_modal_sub: "Introduce lo que sepas. Puedes actualizarlo más tarde.",
+    lbl_name: "Nombre del estudiante", lbl_year: "Curso académico", lbl_gpa: "GPA (escala 4.0)",
+    lbl_sat: "Puntuación SAT (estimada o real)", lbl_ielts: "Banda IELTS (estimada o real)",
+    lbl_toefl: "TOEFL iBT (opcional)", lbl_alevels: "A-Levels (si aplica)", lbl_ib: "IB total (si aplica)",
+    lbl_notes: "Notas (intereses, restricciones, áreas de interés)",
+    btn_cancel: "Cancelar", btn_save: "Guardar estudiante",
+    welcome_title: "Bienvenido", welcome_text: "Añade un estudiante en la barra lateral para empezar. La herramienta lo emparejará con universidades de tu lista filtrada.",
+    tab_matches: "Coincidencias", tab_browse: "Ver todas", tab_shortlist: "Lista corta", tab_profile: "Perfil",
+    no_matches: "Ninguna universidad coincide con los filtros actuales.",
+    no_shortlist: "Todavía no hay universidades guardadas en la lista corta de este estudiante.",
+    add_to_shortlist: "+ Guardar en lista corta", remove_from_shortlist: "Quitar", in_shortlist: "✓ Guardado",
+    clear_filters: "Limpiar todos los filtros", filtered_to: "Mostrando", of_label: "de", universities: "universidades",
+    likely: "PROBABLE", reach: "ALCANZABLE", stretch: "DIFÍCIL", unranked: "AÑADIR NOTAS",
+    likely_desc: "El estudiante supera los requisitos típicos", reach_desc: "El estudiante está cerca de los requisitos mínimos",
+    stretch_desc: "El estudiante está por debajo de los requisitos típicos",
+    unranked_desc: "Este estudiante aún no tiene notas. Abre la pestaña de Perfil y añade GPA, SAT o IELTS para ver coincidencias.",
+    requirements: "Requisitos", deadlines: "Fechas límite", tuition: "Matrícula (intl.)", notes: "Notas",
+    edit_student: "Editar perfil", delete_student: "Eliminar",
+    delete_confirm: "¿Eliminar a este estudiante? No se puede deshacer.",
+    search_placeholder: "Buscar universidades…",
+    profile_overview: "Resumen del perfil", no_scores_yet: "Aún no se han introducido puntuaciones. Edita el perfil para añadirlas.",
+    your_score: "estudiante", needed: "requerido", student_count: "estudiantes", one_student: "estudiante",
+    no_students_yet: "Aún no hay estudiantes.", grade_word: "Curso", no_scores_short: "Sin puntuaciones",
+    unnamed_student: "Sin nombre", university_database: "Base de universidades", filters_heading: "Filtros",
+    detail_about: "Sobre la universidad",
+    detail_campus: "Campus y ubicación",
+    detail_degrees: "Títulos y cursos",
+    detail_programs: "Programas destacados",
+    detail_majors: "Todas las especialidades",
+    detail_minors: "Todos los minors",
+    detail_student_life: "Vida estudiantil y clubes"
+  }
+};
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const STATE = {
+  lang: 'en',
+  students: [],
+  activeStudentId: null,
+  activeTab: 'matches',
+  selectedTags: new Set(),
+  openEnvelopes: new Set(),
+  searchQuery: '',
+  editingStudent: null
+};
+
+const LANG_STORAGE_KEY = 'mfm_lang_pref'; // only language preference stays local; student data lives in Supabase
+
+function saveLangPref() {
+  try { localStorage.setItem(LANG_STORAGE_KEY, STATE.lang); } catch(e) {}
+}
+function loadLangPref() {
+  try {
+    const l = localStorage.getItem(LANG_STORAGE_KEY);
+    if (l) STATE.lang = l;
+  } catch(e) {}
+}
+
+/* ============================================================
+   MATCHING (unchanged)
+   ============================================================ */
+function getMatchTier(student, uni) {
+  if (!student) return 'unranked';
+  const req = uni.requirements;
+  const checks = [];
+  let anyChecked = false;
+  if (req.gpa_min && student.gpa) {
+    anyChecked = true;
+    if (student.gpa >= req.gpa_min + 0.2) checks.push('above');
+    else if (student.gpa >= req.gpa_min) checks.push('meets');
+    else if (student.gpa >= req.gpa_min - 0.2) checks.push('close');
+    else checks.push('below');
+  }
+  if (req.sat_min && student.sat) {
+    anyChecked = true;
+    if (student.sat >= (req.sat_ideal || req.sat_min)) checks.push('above');
+    else if (student.sat >= req.sat_min) checks.push('meets');
+    else if (student.sat >= req.sat_min - 100) checks.push('close');
+    else checks.push('below');
+  }
+  if (req.ielts_min && student.ielts) {
+    anyChecked = true;
+    if (student.ielts >= (req.ielts_ideal || req.ielts_min)) checks.push('above');
+    else if (student.ielts >= req.ielts_min) checks.push('meets');
+    else if (student.ielts >= req.ielts_min - 0.5) checks.push('close');
+    else checks.push('below');
+  } else if (req.toefl_min && student.toefl) {
+    anyChecked = true;
+    if (student.toefl >= req.toefl_min + 10) checks.push('above');
+    else if (student.toefl >= req.toefl_min) checks.push('meets');
+    else if (student.toefl >= req.toefl_min - 7) checks.push('close');
+    else checks.push('below');
+  }
+  if (req.ib_min && student.ib) {
+    anyChecked = true;
+    if (student.ib >= (req.ib_ideal || req.ib_min)) checks.push('above');
+    else if (student.ib >= req.ib_min) checks.push('meets');
+    else if (student.ib >= req.ib_min - 2) checks.push('close');
+    else checks.push('below');
+  }
+  if (!anyChecked) return 'unranked';
+  if (checks.includes('below')) return 'stretch';
+  if (checks.includes('close')) return 'reach';
+  if (checks.every(c => c === 'above')) return 'likely';
+  return 'reach';
+}
+function tierOrder(t) { return {likely: 0, reach: 1, stretch: 2, unranked: 3}[t] ?? 4; }
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function t(key) { return UI[STATE.lang][key] || key; }
+function tagLabel(tagId) {
+  for (const cat of Object.values(TAG_TAXONOMY)) {
+    if (cat.tags[tagId]) return cat.tags[tagId][STATE.lang];
+  }
+  return tagId;
+}
+function uniName(uni) { return uni['name_' + STATE.lang] || uni.name; }
+function uniNotes(uni) { return uni['notes_' + STATE.lang] || uni.notes_en; }
+
+/* ============================================================
+   RENDERING (unchanged logic from original tool)
+   ============================================================ */
+function renderHeader() {
+  document.getElementById('brand-tag').textContent = t('brand_tag');
+  document.getElementById('lang-label').textContent = t('lang_label');
+  document.getElementById('signout-label').textContent = STATE.lang === 'es' ? 'Cerrar sesión' : (STATE.lang === 'ru' ? 'Выйти' : 'Sign out');
+}
+
+function renderSidebar() {
+  const list = document.getElementById('student-list');
+  document.querySelector('.sidebar .kicker').textContent = t('sidebar_students');
+  document.getElementById('add-student-label').textContent = t('add_student');
+  if (STATE.students.length === 0) {
+    list.innerHTML = `<div style="font-size:0.82rem;color:var(--muted);padding:0.5rem 0">${t('no_students_yet')}</div>`;
+    return;
+  }
+  list.innerHTML = STATE.students.map(s => {
+    const cls = (s.id === STATE.activeStudentId) ? 'student-item active' : 'student-item';
+    const yearLabel = `${t('grade_word')} ${s.year}`;
+    const scoreParts = [];
+    if (s.gpa) scoreParts.push(`GPA ${s.gpa}`);
+    if (s.sat) scoreParts.push(`SAT ${s.sat}`);
+    if (s.ielts) scoreParts.push(`IELTS ${s.ielts}`);
+    const scoreLine = scoreParts.length > 0 ? scoreParts.join(' · ') : t('no_scores_short');
+    return `<div class="${cls}" onclick="selectStudent('${s.id}')">
+      <div>${s.name || t('unnamed_student')}</div>
+      <div class="meta">${yearLabel} · ${scoreLine}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderMain() {
+  const main = document.getElementById('main-content');
+  if (STATE.students.length === 0) {
+    main.innerHTML = `<h1>${t('welcome_title')}</h1><p style="color:var(--muted);margin-top:0.8rem">${t('welcome_text')}</p>`;
+    return;
+  }
+  if (!STATE.activeStudentId) { STATE.activeTab = 'browse'; }
+  const student = STATE.students.find(s => s.id === STATE.activeStudentId);
+  const tabs = student
+    ? [['matches', t('tab_matches')], ['browse', t('tab_browse')], ['shortlist', t('tab_shortlist')], ['profile', t('tab_profile')]]
+    : [['browse', t('tab_browse')]];
+  const tabsHtml = tabs.map(([id, label]) => {
+    let extra = '';
+    if (id === 'shortlist' && student) extra = `<span class="count">${(student.shortlist || []).length}</span>`;
+    if (id === 'matches' && student) extra = `<span class="count">${countMatches(student)}</span>`;
+    const cls = (STATE.activeTab === id) ? 'tab active' : 'tab';
+    return `<button class="${cls}" onclick="switchTab('${id}')">${label}${extra}</button>`;
+  }).join('');
+  let header = '';
+  if (student) {
+    header = `<h1>${student.name || t('unnamed_student')}</h1><p class="kicker">${t('grade_word')} ${student.year}</p>`;
+  } else {
+    header = `<h1>${t('university_database')}</h1><p class="kicker">${UNIVERSITIES.length} ${t('universities')}</p>`;
+  }
+  let body;
+  if (!student || STATE.activeTab === 'browse') body = renderBrowse(student);
+  else if (STATE.activeTab === 'matches') body = renderMatches(student);
+  else if (STATE.activeTab === 'shortlist') body = renderShortlist(student);
+  else if (STATE.activeTab === 'profile') body = renderProfile(student);
+  main.innerHTML = `${header}<div class="tabs">${tabsHtml}</div>${body}`;
+}
+
+function countMatches(student) {
+  return UNIVERSITIES.filter(u => {
+    const tier = getMatchTier(student, u);
+    return tier === 'likely' || tier === 'reach';
+  }).length;
+}
+
+function renderFilters() {
+  let html = '';
+  for (const [catKey, cat] of Object.entries(TAG_TAXONOMY)) {
+    html += `<div class="tag-category"><div class="tag-category-label">${cat['label_' + STATE.lang]}</div><div class="tag-category-tags">`;
+    for (const [tagId, tag] of Object.entries(cat.tags)) {
+      const cls = STATE.selectedTags.has(tagId) ? 'tag-pill selected' : 'tag-pill';
+      html += `<button class="${cls}" onclick="toggleTag('${tagId}')">${tag[STATE.lang]}</button>`;
+    }
+    html += `</div></div>`;
+  }
+  return html;
+}
+
+function filterUniversities() {
+  const byCategory = {};
+  for (const tagId of STATE.selectedTags) {
+    const category = tagId.split(':')[0];
+    if (!byCategory[category]) byCategory[category] = [];
+    byCategory[category].push(tagId);
+  }
+  const categories = Object.keys(byCategory);
+  return UNIVERSITIES.filter(u => {
+    if (STATE.searchQuery) {
+      const q = STATE.searchQuery.toLowerCase();
+      const name = (uniName(u) || '').toLowerCase();
+      const country = (u.country || '').toLowerCase();
+      const city = (u.city || '').toLowerCase();
+      if (!name.includes(q) && !country.includes(q) && !city.includes(q)) return false;
+    }
+    for (const category of categories) {
+      const anyMatch = byCategory[category].some(tag => u.tags.includes(tag));
+      if (!anyMatch) return false;
+    }
+    return true;
+  });
+}
+
+function renderBrowse(student) {
+  const filtered = filterUniversities();
+  const total = UNIVERSITIES.length;
+  const showing = filtered.length;
+  return `<div style="display:grid;grid-template-columns:1fr 2fr;gap:1.5rem;align-items:start">
+    <div>
+      <h3>${t('filters_heading')}</h3>
+      ${STATE.selectedTags.size > 0 ? `<button class="clear-filters" onclick="clearFilters()">${t('clear_filters')}</button>` : ''}
+      ${renderFilters()}
+    </div>
+    <div>
+      <div class="uni-search"><input type="text" placeholder="${t('search_placeholder')}" value="${STATE.searchQuery}" oninput="updateSearch(this.value)"></div>
+      <div class="filter-summary">${t('filtered_to')} ${showing} ${t('of_label')} ${total} ${t('universities')}</div>
+      ${filtered.length === 0 ? `<div class="empty">${t('no_matches')}</div>` : filtered.map(u => renderUniCard(u, student)).join('')}
+    </div></div>`;
+}
+
+function renderMatches(student) {
+  const filtered = filterUniversities();
+  const grouped = { likely: [], reach: [], stretch: [], unranked: [] };
+  filtered.forEach(u => grouped[getMatchTier(student, u)].push(u));
+  const groupTitle = {
+    likely:   t('likely') + ' · ' + t('likely_desc'),
+    reach:    t('reach') + ' · ' + t('reach_desc'),
+    stretch:  t('stretch') + ' · ' + t('stretch_desc'),
+    unranked: t('unranked') + ' · ' + t('unranked_desc')
+  };
+  const hasNoScores = !student.gpa && !student.sat && !student.ielts && !student.toefl && !student.ib && !student.alevels;
+  let html = `<div style="display:grid;grid-template-columns:1fr 2fr;gap:1.5rem;align-items:start">
+    <div>
+      <h3>${t('filters_heading')}</h3>
+      ${STATE.selectedTags.size > 0 ? `<button class="clear-filters" onclick="clearFilters()">${t('clear_filters')}</button>` : ''}
+      ${renderFilters()}
+    </div><div>`;
+  if (hasNoScores) {
+    const bannerTitle = STATE.lang === 'es' ? '¡Añade notas para ver coincidencias!' :
+                       (STATE.lang === 'ru' ? 'Добавьте баллы, чтобы увидеть подбор!' : 'Add scores to see matches!');
+    const bannerBody = STATE.lang === 'es'
+      ? `${student.name || t('unnamed_student')} aún no tiene GPA, SAT, IELTS u otras notas. Sin ellas no podemos calcular qué universidades son alcanzables, posibles o difíciles.`
+      : (STATE.lang === 'ru'
+        ? `У ${student.name || t('unnamed_student')} ещё нет GPA, SAT, IELTS или других баллов. Без них мы не можем рассчитать, какие университеты вероятны, реальны или сложны.`
+        : `${student.name || t('unnamed_student')} doesn't have a GPA, SAT, IELTS, or other scores yet. Without them we can't tell you which universities are Likely, Reach, or Stretch.`);
+    const bannerBtn = STATE.lang === 'es' ? 'Editar perfil →' : (STATE.lang === 'ru' ? 'Открыть профиль →' : 'Edit profile →');
+    html += `<div style="background:linear-gradient(135deg,rgba(245,197,208,0.5),rgba(213,204,245,0.4));border:1px solid rgba(30,26,34,.08);border-radius:18px;padding:1.5rem 1.6rem;margin-bottom:1.5rem;box-shadow:var(--shadow)">
+      <div style="font-family:'Playfair Display',Georgia,serif;font-size:1.25rem;font-weight:600;margin-bottom:0.4rem">${bannerTitle}</div>
+      <div style="color:var(--ink-soft);font-size:0.93rem;margin-bottom:1rem;line-height:1.5">${bannerBody}</div>
+      <button class="btn" onclick="switchTab('profile')">${bannerBtn}</button>
+    </div>`;
+  }
+  let total = 0;
+  ['likely', 'reach', 'stretch', 'unranked'].forEach(tier => {
+    if (grouped[tier].length === 0) return;
+    total += grouped[tier].length;
+    if (tier === 'unranked' && hasNoScores) {
+      const quietLabel = STATE.lang === 'es' ? 'Todas las universidades' : (STATE.lang === 'ru' ? 'Все университеты' : 'All universities');
+      html += `<h2 style="margin-top:1.5rem">${quietLabel}</h2>`;
+    } else {
+      html += `<h2 style="margin-top:1.5rem"><span class="match-badge match-${tier}">${t(tier)}</span></h2>
+               <p style="font-size:0.85rem;color:var(--muted);margin-bottom:0.8rem">${groupTitle[tier].split(' · ')[1] || ''}</p>`;
+    }
+    html += grouped[tier].map(u => renderUniCard(u, student)).join('');
+  });
+  if (total === 0) html += `<div class="empty">${t('no_matches')}</div>`;
+  html += `</div></div>`;
+  return html;
+}
+
+function getUniInitials(uni) {
+  const name = uni.name || '';
+  const stripped = name.replace(/\([^)]*\)/g, '').trim();
+  if (/^[A-Z]{2,4}$/.test(stripped)) return stripped.slice(0, 3);
+  const words = stripped.split(/\s+/).filter(w => w.length > 2 && !['of', 'the', 'and'].includes(w.toLowerCase()));
+  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return stripped.slice(0, 2).toUpperCase();
+}
+
+function getCountryClass(uni) {
+  const countryTag = uni.tags.find(t => t.startsWith('country:'));
+  if (!countryTag) return 'env-usa';
+  return 'env-' + countryTag.split(':')[1];
+}
+
+function renderUniDetails(uni) {
+  const d = uni['details_' + STATE.lang] || uni.details_en;
+  if (!d) return '';
+  let majorsHtml = '';
+  if (uni.majors_list && uni.majors_list.length) {
+    majorsHtml = uni.majors_list.map(([school, list]) =>
+      `<div class="majors-group"><div class="majors-school">${school}</div><div class="majors-items">${list.join(', ')}</div></div>`
+    ).join('');
+  }
+  let minorsHtml = '';
+  if (uni.minors_list && uni.minors_list.length) {
+    minorsHtml = `<div class="minors-items">${uni.minors_list.join(', ')}</div>`;
+  }
+  const items = [
+    { content: d.about,        label: t('detail_about') },
+    { content: d.campus,       label: t('detail_campus') },
+    { content: d.degrees,      label: t('detail_degrees') },
+    { content: majorsHtml,     label: t('detail_majors') },
+    { content: minorsHtml,     label: t('detail_minors') },
+    { content: d.programs,     label: t('detail_programs') },
+    { content: d.student_life, label: t('detail_student_life') }
+  ].filter(i => i.content);
+  if (items.length === 0) return '';
+  return `<div class="letter-section">
+    ${items.map(i => `<details class="letter-details"><summary>${i.label}</summary><div class="letter-details-content">${i.content}</div></details>`).join('')}
+  </div>`;
+}
+
+function renderUniCard(uni, student) {
+  const tier = getMatchTier(student, uni);
+  const isOpen = STATE.openEnvelopes.has(uni.id);
+  const initials = getUniInitials(uni);
+  const countryClass = getCountryClass(uni);
+  const postmark = (tier !== 'unranked')
+    ? `<div class="envelope-postmark postmark-${tier}">${t(tier)}</div>` : '';
+  const req = uni.requirements;
+  const reqParts = [];
+  if (req.gpa_min) reqParts.push(buildReqRow('GPA', req.gpa_min, student && student.gpa, 0.2));
+  if (req.sat_min) reqParts.push(buildReqRow('SAT', req.sat_min, student && student.sat, 100));
+  if (req.ielts_min) reqParts.push(buildReqRow('IELTS', req.ielts_min, student && student.ielts, 0.5));
+  if (req.toefl_min && (!req.ielts_min || (student && !student.ielts))) {
+    reqParts.push(buildReqRow('TOEFL', req.toefl_min, student && student.toefl, 7));
+  }
+  if (req.alevels_min) reqParts.push(buildReqRow('A-Levels', req.alevels_min, student && student.alevels, null, 'grade'));
+  if (req.ib_min) reqParts.push(buildReqRow('IB', req.ib_min, student && student.ib, 2));
+  const tagsHtml = uni.tags.map(tag => `<span class="letter-tag">${tagLabel(tag)}</span>`).join('');
+  let shortlistBtn = '';
+  if (student) {
+    const inShortlist = (student.shortlist || []).includes(uni.id);
+    shortlistBtn = inShortlist
+      ? `<button class="btn btn-small btn-secondary" onclick="event.stopPropagation(); removeFromShortlist('${uni.id}')">${t('in_shortlist')}</button>`
+      : `<button class="btn btn-small" onclick="event.stopPropagation(); addToShortlist('${uni.id}')">${t('add_to_shortlist')}</button>`;
+  }
+  const closeBtn = `<button class="btn btn-small btn-secondary" onclick="event.stopPropagation(); closeEnvelope('${uni.id}')">${STATE.lang === 'es' ? 'Cerrar' : (STATE.lang === 'ru' ? 'Закрыть' : 'Close')}</button>`;
+  return `
+    <div class="envelope ${countryClass} ${isOpen ? 'open' : ''}" data-uni-id="${uni.id}" onclick="toggleEnvelope('${uni.id}')">
+      <div class="envelope-card">
+        ${postmark}
+        <div class="envelope-flap"></div>
+        <div class="envelope-body">
+          <div class="envelope-address">
+            <div class="envelope-name">${uniName(uni)}</div>
+            <div class="envelope-location">${uni.city} · ${uni.country}</div>
+          </div>
+        </div>
+      </div>
+      <div class="letter" onclick="event.stopPropagation()">
+        <div class="letter-header">
+          <div class="letter-name">${uniName(uni)}</div>
+          <div class="letter-location">${uni.city} · ${uni.country}</div>
+        </div>
+        <div class="letter-section">
+          <div class="letter-section-label">${t('requirements')}</div>
+          <div class="letter-reqs">${reqParts.join('')}</div>
+        </div>
+        <div class="letter-section">
+          <div class="letter-tags">${tagsHtml}</div>
+        </div>
+        <div class="letter-notes">${uniNotes(uni)}</div>
+        ${renderUniDetails(uni)}
+        <div class="letter-meta">
+          <div class="letter-meta-item"><strong>${t('deadlines')}</strong>${uni.deadlines}</div>
+          <div class="letter-meta-item"><strong>${t('tuition')}</strong>${uni.tuition_intl}</div>
+        </div>
+        <div class="letter-actions">
+          ${shortlistBtn}
+          ${closeBtn}
+        </div>
+        <div class="letter-signature">
+          <div class="signature-line"></div>
+          <div class="signature-line"></div>
+          <div class="signature-line"></div>
+          <div class="letter-seal">${initials}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function buildReqRow(label, required, actual, margin, type) {
+  let statusClass = '';
+  let actualDisplay = '';
+  if (actual !== null && actual !== undefined && actual !== '') {
+    if (type === 'grade') {
+      actualDisplay = `<span style="margin-left:0.4rem;font-size:0.78rem;color:var(--muted)">(${t('your_score')}: ${actual})</span>`;
+    } else {
+      const a = parseFloat(actual);
+      const r = parseFloat(required);
+      if (!isNaN(a) && !isNaN(r)) {
+        if (a >= r) statusClass = 'req-met';
+        else if (a >= r - (margin || 0)) statusClass = 'req-close';
+        else statusClass = 'req-below';
+        actualDisplay = `<span class="${statusClass}" style="margin-left:0.4rem;font-size:0.85rem">(${t('your_score')}: ${actual})</span>`;
+      }
+    }
+  }
+  return `<div class="req-row"><span class="req-label">${label}</span>${required}${actualDisplay}</div>`;
+}
+
+function renderShortlist(student) {
+  const list = student.shortlist || [];
+  if (list.length === 0) return `<div class="empty">${t('no_shortlist')}</div>`;
+  const unis = list.map(id => UNIVERSITIES.find(u => u.id === id)).filter(u => u);
+  return unis.map(u => renderUniCard(u, student)).join('');
+}
+
+function renderProfile(student) {
+  let html = `<h2>${t('profile_overview')}</h2><div class="uni-card" style="max-width:600px;background:white;border:1px solid var(--line);border-radius:8px;padding:1.2rem">`;
+  const fields = [
+    ['lbl_name', student.name || '-'],
+    ['lbl_year', student.year ? `${student.year}` : '-'],
+    ['lbl_gpa', student.gpa || '-'],
+    ['lbl_sat', student.sat || '-'],
+    ['lbl_ielts', student.ielts || '-'],
+    ['lbl_toefl', student.toefl || '-'],
+    ['lbl_alevels', student.alevels || '-'],
+    ['lbl_ib', student.ib || '-']
+  ];
+  fields.forEach(([key, val]) => {
+    html += `<div style="margin:0.4rem 0"><span style="font-family:'Space Mono',monospace;font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;display:inline-block;width:140px">${t(key)}:</span> ${val}</div>`;
+  });
+  if (student.notes) {
+    html += `<div style="margin-top:0.6rem"><span style="font-family:'Space Mono',monospace;font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em">${t('lbl_notes')}:</span><br>${student.notes}</div>`;
+  }
+  html += `</div><div style="margin-top:1rem;display:flex;gap:0.5rem">
+    <button class="btn" onclick="openEditStudentModal('${student.id}')">${t('edit_student')}</button>
+    <button class="btn btn-danger" onclick="deleteStudent('${student.id}')">${t('delete_student')}</button></div>`;
+  return html;
+}
+
+/* ============================================================
+   EVENT HANDLERS
+   ============================================================ */
+function toggleLanguage() {
+  const cycle = { en: 'ru', ru: 'es', es: 'en' };
+  STATE.lang = cycle[STATE.lang] || 'en';
+  saveLangPref();
+  renderAll();
+}
+
+function selectStudent(id) {
+  STATE.activeStudentId = id;
+  STATE.activeTab = 'matches';
+  renderAll();
+}
+
+function switchTab(tab) {
+  STATE.activeTab = tab;
+  renderMain();
+}
+
+function toggleEnvelope(uniId) {
+  if (STATE.openEnvelopes.has(uniId)) {
+    closeEnvelope(uniId);
+  } else {
+    openEnvelope(uniId);
+  }
+}
+
+function openEnvelope(uniId) {
+  if (STATE.openEnvelopes.size > 0) {
+    Array.from(STATE.openEnvelopes).forEach(id => closeEnvelope(id));
+  }
+  const envelopeEl = document.querySelector(`.envelope[data-uni-id="${uniId}"]`);
+  if (!envelopeEl) return;
+  STATE.openEnvelopes.add(uniId);
+  envelopeEl.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeEnvelope(uniId) {
+  STATE.openEnvelopes.delete(uniId);
+  const envelopeEl = document.querySelector(`.envelope[data-uni-id="${uniId}"]`);
+  if (envelopeEl) envelopeEl.classList.remove('open');
+  if (STATE.openEnvelopes.size === 0) {
+    document.body.style.overflow = '';
+  }
+}
+
+function closeAllEnvelopes() {
+  Array.from(STATE.openEnvelopes).forEach(id => closeEnvelope(id));
+}
+
+function toggleTag(tagId) {
+  if (STATE.selectedTags.has(tagId)) STATE.selectedTags.delete(tagId);
+  else STATE.selectedTags.add(tagId);
+  renderMain();
+}
+
+function clearFilters() {
+  STATE.selectedTags.clear();
+  STATE.searchQuery = '';
+  renderMain();
+}
+
+function updateSearch(val) {
+  STATE.searchQuery = val;
+  renderMain();
+}
+
+function openNewStudentModal() {
+  STATE.editingStudent = null;
+  document.getElementById('student-modal-title').textContent = t('student_modal_title_new');
+  document.getElementById('student-modal-sub').textContent = t('student_modal_sub');
+  ['name', 'gpa', 'sat', 'ielts', 'toefl', 'alevels', 'ib', 'notes'].forEach(f => {
+    const el = document.getElementById('inp-' + f);
+    if (el) el.value = '';
+  });
+  document.getElementById('inp-year').value = '11';
+  applyModalLabels();
+  document.getElementById('modal-student').classList.add('active');
+}
+
+function openEditStudentModal(id) {
+  const s = STATE.students.find(x => x.id === id);
+  if (!s) return;
+  STATE.editingStudent = id;
+  document.getElementById('student-modal-title').textContent = t('student_modal_title_edit');
+  document.getElementById('inp-name').value = s.name || '';
+  document.getElementById('inp-year').value = s.year || '11';
+  document.getElementById('inp-gpa').value = s.gpa || '';
+  document.getElementById('inp-sat').value = s.sat || '';
+  document.getElementById('inp-ielts').value = s.ielts || '';
+  document.getElementById('inp-toefl').value = s.toefl || '';
+  document.getElementById('inp-alevels').value = s.alevels || '';
+  document.getElementById('inp-ib').value = s.ib || '';
+  document.getElementById('inp-notes').value = s.notes || '';
+  applyModalLabels();
+  document.getElementById('modal-student').classList.add('active');
+}
+
+function applyModalLabels() {
+  ['lbl_name','lbl_year','lbl_gpa','lbl_sat','lbl_ielts','lbl_toefl','lbl_alevels','lbl_ib','lbl_notes'].forEach(k => {
+    const id = 'lbl-' + k.split('_')[1];
+    const el = document.getElementById(id);
+    if (el) el.textContent = t(k);
+  });
+  document.getElementById('btn-cancel').textContent = t('btn_cancel');
+  document.getElementById('btn-save').textContent = t('btn_save');
+}
+
+function closeModal() {
+  document.getElementById('modal-student').classList.remove('active');
+  STATE.editingStudent = null;
+}
+
+async function saveStudent() {
+  const saveBtn = document.getElementById('btn-save');
+  saveBtn.disabled = true;
+  const data = {
+    name: document.getElementById('inp-name').value.trim(),
+    year: parseInt(document.getElementById('inp-year').value) || 11,
+    gpa: parseFloat(document.getElementById('inp-gpa').value) || null,
+    sat: parseInt(document.getElementById('inp-sat').value) || null,
+    ielts: parseFloat(document.getElementById('inp-ielts').value) || null,
+    toefl: parseInt(document.getElementById('inp-toefl').value) || null,
+    alevels: document.getElementById('inp-alevels').value.trim() || null,
+    ib: parseInt(document.getElementById('inp-ib').value) || null,
+    notes: document.getElementById('inp-notes').value.trim() || ''
+  };
+  let studentToSave;
+  if (STATE.editingStudent) {
+    const idx = STATE.students.findIndex(s => s.id === STATE.editingStudent);
+    if (idx >= 0) {
+      STATE.students[idx] = { ...STATE.students[idx], ...data };
+      studentToSave = STATE.students[idx];
+    }
+  } else {
+    const id = 's_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
+    studentToSave = { id, ...data, shortlist: [], createdAt: Date.now() };
+    STATE.students.push(studentToSave);
+    STATE.activeStudentId = id;
+  }
+  const ok = await upsertStudentToDB(studentToSave);
+  saveBtn.disabled = false;
+  if (!ok) { alert('Could not save. Please check your connection and try again.'); return; }
+  closeModal();
+  renderAll();
+}
+
+async function deleteStudent(id) {
+  const btn = event && event.target;
+  if (btn && !btn.dataset.confirming) {
+    btn.dataset.confirming = '1';
+    const originalText = btn.textContent;
+    btn.textContent = STATE.lang === 'es' ? '¿Seguro? Toca de nuevo' : (STATE.lang === 'ru' ? 'Точно? Нажмите ещё раз' : 'Tap again to confirm');
+    btn.style.background = '#c0392b';
+    btn.style.color = 'white';
+    btn.style.borderColor = '#c0392b';
+    setTimeout(() => {
+      if (btn.dataset.confirming) {
+        delete btn.dataset.confirming;
+        btn.textContent = originalText;
+        btn.style.background = '';
+        btn.style.color = '';
+        btn.style.borderColor = '';
+      }
+    }, 5000);
+    return;
+  }
+  const ok = await deleteStudentFromDB(id);
+  if (!ok) { alert('Could not delete. Please try again.'); return; }
+  STATE.students = STATE.students.filter(s => s.id !== id);
+  if (STATE.activeStudentId === id) STATE.activeStudentId = null;
+  renderAll();
+}
+
+async function addToShortlist(uniId) {
+  const s = STATE.students.find(x => x.id === STATE.activeStudentId);
+  if (!s) return;
+  if (!s.shortlist) s.shortlist = [];
+  if (!s.shortlist.includes(uniId)) s.shortlist.push(uniId);
+  await upsertStudentToDB(s);
+  if (STATE.openEnvelopes.has(uniId)) closeEnvelope(uniId);
+  renderMain();
+}
+
+async function removeFromShortlist(uniId) {
+  const s = STATE.students.find(x => x.id === STATE.activeStudentId);
+  if (!s || !s.shortlist) return;
+  s.shortlist = s.shortlist.filter(id => id !== uniId);
+  await upsertStudentToDB(s);
+  if (STATE.openEnvelopes.has(uniId)) closeEnvelope(uniId);
+  renderMain();
+}
+
+function renderAll() {
+  renderHeader();
+  renderSidebar();
+  renderMain();
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+loadLangPref();
+initAuth();
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && STATE.openEnvelopes.size > 0) {
+    closeAllEnvelopes();
+  }
+});
+
+// Allow pressing Enter to submit the auth form
+document.addEventListener('DOMContentLoaded', () => {
+  const emailEl = document.getElementById('auth-email');
+  const passEl = document.getElementById('auth-password');
+  [emailEl, passEl].forEach(el => {
+    if (el) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleAuthSubmit(); });
+  });
+});
+</script>
+</body>
+</html>
